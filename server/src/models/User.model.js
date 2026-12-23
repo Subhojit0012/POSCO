@@ -1,35 +1,36 @@
-import mongoose, { Schema } from "mongoose";
-// import { property } from "./Property.model";
+import { model, Schema } from "mongoose";
 
-const users = new Schema({
-  name: {
-    required: true,
-    type: String,
-  },
-  email: {
-    required: true,
-    type: String,
-  },
-  password: {
-    required: true,
-    type: String,
-  },
-  role: [
-    {
+const userSchema = new Schema(
+  {
+    name: {
       type: String,
-      default: "client",
-      enum: ["client", "admin"],
+      required: true,
+      trim: true,
     },
-  ],
-  propertyOwner: {
-    type: Boolean,
-    default: false,
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    passwordHash: {
+      type: String,
+      required: true,
+      select: false,
+    },
+    role: {
+      type: String,
+      enum: ["user", "admin"],
+      default: "user",
+      required: true,
+    },
+    favorites: {
+      type: [{ type: Schema.Types.ObjectId, ref: "Property" }],
+      default: [],
+    },
   },
+  { timestamps: true },
+);
 
-  propertyRef: {
-    type: [mongoose.Types.ObjectId],
-    ref: "property",
-  },
-});
-
-export const User = mongoose.model("User", users);
+export const User = model("User", userSchema);

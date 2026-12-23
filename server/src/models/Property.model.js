@@ -1,29 +1,91 @@
-import mongoose,{ Schema} from "mongoose";
+import { model, Schema } from "mongoose";
 
-const schemaProperty = new Schema({
-    owner: {
-        type: String,
-        required: true,
+const addressSchema = new Schema(
+  {
+    street: { type: String, trim: true },
+    city: { type: String, required: true, trim: true },
+    state: { type: String, required: true, trim: true },
+    country: { type: String, required: true, trim: true },
+    postalCode: { type: String, trim: true },
+  },
+  { _id: false },
+);
+
+const imageSchema = new Schema(
+  {
+    url: { type: String, required: true, trim: true },
+    publicId: { type: String, required: true, trim: true },
+    altText: { type: String, trim: true },
+  },
+  { _id: false },
+);
+
+const contactSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
+    phone: { type: String, trim: true },
+  },
+  { _id: false },
+);
+
+const propertySchema = new Schema(
+  {
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
     },
     propertyName: {
-        required: true,
-        type: String,
+      type: String,
+      required: true,
+      trim: true,
     },
-    address: {
-        city: String,
-        pincode: Number,
-        location: String,
-        state: String
+    description: {
+      type: String,
+      required: true,
+      trim: true,
     },
     price: {
-        required: true,
-        type: Number
+      type: Number,
+      required: true,
+      min: 0,
     },
     propertyType: {
-        type: String,
-        enum: ["apartment", "falt"],
-        required: true
-    }
-}, {timestamps: true});
+      type: String,
+      enum: ["apartment", "house", "building", "land", "commercial", "other"],
+      required: true,
+    },
+    address: {
+      type: addressSchema,
+      required: true,
+    },
+    amenities: {
+      type: [{ type: String, trim: true }],
+      default: [],
+    },
+    images: {
+      type: [imageSchema],
+      default: [],
+    },
+    contact: {
+      type: contactSchema,
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: ["active", "inactive"],
+      default: "active",
+      required: true,
+    },
+  },
+  { timestamps: true },
+);
 
-export const property = mongoose.model("Property", schemaProperty);
+propertySchema.index({ status: 1, propertyType: 1, price: 1 });
+propertySchema.index({ "address.city": 1 });
+propertySchema.index({ "address.state": 1 });
+propertySchema.index({ "address.country": 1 });
+propertySchema.index({ amenities: 1 });
+
+export const Property = model("Property", propertySchema);
