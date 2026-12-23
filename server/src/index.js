@@ -1,31 +1,67 @@
-import express from "express";
-import http from "http";
-import { propertyRouter } from "./routers/property.route";
-import { userRouter } from "./routers/user.route";
 import "dotenv/config";
-
+import { createServer } from "node:http";
+import { createApp } from "./app.js";
 import {
   connectToMongoDB,
   disconnectFromMongoDB,
-} from "./database/connection.db";
+} from "./database/connection.db.js";
+import { loadConfig } from "./config/env.js";
 
-const app = express();
+async function startServer() {
+  const config = loadConfig();
+  await connectToMongoDB(config.mongodbUri);
 
-app.use(express.json());
+  const server = createServer(createApp(config));
+  try {
+    await new Promise((resolve, reject) => {
+      const onError = (error) => {
+        server.off("listening", onListening);
+        reject(error);
+      };
+      const onListening = () => {
+        server.off("error", onError);
+        resolve();
+      };
 
-app.use(/* use auth middleware */);
+      server.once("error", onError);
+      server.once("listening", onListening);
+      server.listen(config.port);
+    });
+  } catch (error) {
+    await disconnectFromMongoDB();
+    throw error;
+  }
 
-app.use("/user", userRouter);
-app.use("/admin", propertyRouter);
+  console.info(`Server listening on port ${config.port}.`);
 
-async(
-  await connectToMongoDB()
-    .then(() => {
-      http.createServer();
-    })
-    .catch((error) => {
-      console.error(error);
-      process.exit(1);
-    }),
-)();
+  let isShuttingDown = false;
+  const shutdown = (signal) => {
+    if (isShuttingDown) {
+      return;
+    }
+    isShuttingDown = true;
+    console.info(`${signal} received; shutting down.`);
 
+    server.close(async (serverError) => {
+      if (serverError) {
+        console.error("HTTP server shutdown failed:", serverError);
+        process.exitCode = 1;
+      }
+
+      try {
+        await disconnectFromMongoDB();
+      } catch (error) {
+        console.error("MongoDB shutdown failed:", error);
+        process.exitCode = 1;
+      }
+    });
+  };
+
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
+}
+
+startServer().catch((error) => {
+  console.error("Server startup failed:", error);
+  process.exitCode = 1;
+});
