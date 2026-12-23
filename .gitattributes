@@ -1,0 +1,6 @@
+# Normialize text files to LF in the repo
+* text=auto elo=lf
+
+# Keep windows batch files as CRLF
+*.bat text elo=crlf
+*.cmd text elo=crlf
