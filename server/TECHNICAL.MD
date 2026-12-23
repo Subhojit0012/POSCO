@@ -25,6 +25,7 @@ Authentication dependencies will be added with the authentication implementation
 | `MONGODB_URI` | Yes | — | MongoDB connection string |
 | `PORT` | No | `3000` | HTTP port, from 1 through 65535 |
 | `CLIENT_ORIGIN` | No | `http://localhost:5173` | Allowed frontend origin for credentialed CORS |
+| `JWT_SECRET` | Yes | — | Long random signing secret for HttpOnly JWT cookies |
 | `NODE_ENV` | No | `development` | Runtime mode; production uses combined request logs and masked server errors |
 
 Keep real credentials in `.env`, which is ignored by Git. Do not commit secrets.
