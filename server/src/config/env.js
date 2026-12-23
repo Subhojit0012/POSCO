@@ -7,6 +7,11 @@ export function loadConfig(env = process.env) {
     throw new Error("MONGODB_URI is required.");
   }
 
+  const jwtSecret = env.JWT_SECRET?.trim();
+  if (!jwtSecret || jwtSecret.length < 32) {
+    throw new Error("JWT_SECRET must be at least 32 characters.");
+  }
+
   const port = Number(env.PORT ?? DEFAULT_PORT);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error("PORT must be an integer between 1 and 65535.");
@@ -35,6 +40,7 @@ export function loadConfig(env = process.env) {
     mongodbUri,
     port,
     clientOrigin: clientOriginUrl.origin,
+    jwtSecret,
     nodeEnv: env.NODE_ENV ?? "development",
   };
 }
