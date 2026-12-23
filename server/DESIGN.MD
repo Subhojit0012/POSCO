@@ -13,6 +13,8 @@ POST   /api/auth/register              Register as a user
 POST   /api/auth/login                 Start a user session
 POST   /api/auth/logout                End the current session
 GET    /api/auth/me                    Read the current user profile
+GET    /api/users/me                    Read the current user profile
+PATCH  /api/users/me                    Update the current user's name
 GET    /api/users/me/favorites         List saved properties
 PUT    /api/users/me/favorites/:id     Save a property
 DELETE /api/users/me/favorites/:id     Remove a saved property
@@ -26,6 +28,9 @@ POST   /api/admin/properties           Create a property
 GET    /api/admin/properties/:id       Read a property
 PATCH  /api/admin/properties/:id       Update a property
 DELETE /api/admin/properties/:id       Delete a property
+GET    /api/admin/users                List accounts
+PATCH  /api/admin/users/:id            Change a user's role
+DELETE /api/admin/users/:id            Delete an account
 ```
 
 All property writes are admin-only. Public registration creates a `user`; an admin account is provisioned separately.
