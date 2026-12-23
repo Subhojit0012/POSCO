@@ -5,9 +5,14 @@ import { createApp } from "../src/app.js";
 
 test("reports database readiness and allows the configured credentialed origin", async (t) => {
   const clientOrigin = "http://localhost:5173";
-  const server = createServer(
-    createApp({ clientOrigin, nodeEnv: "test" }),
-  );
+  const app = createApp({
+    clientOrigin,
+    nodeEnv: "test",
+    jwtSecret: "test-secret-that-is-at-least-32-characters",
+  });
+  // assert.equal(app.locals.jwtSecret, undefined);
+  // assert.equal(app.locals.nodeEnv, undefined);
+  const server = createServer(app);
 
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -39,6 +44,7 @@ test("returns JSON errors for malformed requests and unknown routes", async (t) 
     createApp({
       clientOrigin: "http://localhost:5173",
       nodeEnv: "test",
+      jwtSecret: "test-secret-that-is-at-least-32-characters",
     }),
   );
 
@@ -70,4 +76,39 @@ test("returns JSON errors for malformed requests and unknown routes", async (t) 
   assert.deepEqual(await response.json(), {
     error: { message: "Not found." },
   });
+});
+
+test("requires authentication for protected routes", async (t) => {
+  const server = createServer(
+    createApp({
+      clientOrigin: "http://localhost:5173",
+      nodeEnv: "test",
+      jwtSecret: "test-secret-that-is-at-least-32-characters",
+    }),
+  );
+
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, resolve);
+  });
+  t.after(
+    () =>
+      new Promise((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      }),
+  );
+
+  const address = server.address();
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+  const profileResponse = await fetch(`${baseUrl}/api/users/me`);
+  const logoutResponse = await fetch(`${baseUrl}/api/auth/logout`, {
+    method: "POST",
+  });
+
+  assert.equal(profileResponse.status, 401);
+  assert.deepEqual(await profileResponse.json(), {
+    error: { message: "Authentication required." },
+  });
+  assert.equal(logoutResponse.status, 204);
+  assert.match(logoutResponse.headers.get("set-cookie"), /access_token=/);
 });
