@@ -1,59 +1,176 @@
 import { Router } from "express";
+import { Types } from "mongoose";
+import { Property } from "../models/Property.model.js";
+import {
+  createRequireAuth,
+  requireRole,
+} from "../middleware/Auth.middleware.js";
 
-import { property} from "../models/Property.model"
+export function createPropertyRouter({ jwtSecret }) {
+  const router = Router();
 
-const router = Router();
+  router.get("/properties", async (req, res, next) => {
+    try {
+      const filter = { status: "active" };
+      const {
+        propertyType,
+        city,
+        state,
+        country,
+        amenities,
+        minPrice,
+        maxPrice,
+      } = req.body;
 
-// use case: Admin and User endpoints
+      if (propertyType) filter.propertyType = propertyType;
+      if (city) filter["address.city"] = new RegExp(String(city), "i");
+      if (state) filter["address.state"] = new RegExp(String(state), "i");
+      if (country) filter["address.country"] = new RegExp(String(country), "i");
+      if (amenities)
+        filter.amenities = {
+          $all: String(amenities)
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean),
+        };
+      if (minPrice || maxPrice) {
+        filter.price = {};
+        const minimum = minPrice === undefined ? undefined : Number(minPrice);
+        const maximum = maxPrice === undefined ? undefined : Number(maxPrice);
+        if (
+          (minimum !== undefined && !Number.isFinite(minimum)) ||
+          (maximum !== undefined && !Number.isFinite(maximum))
+        ) {
+          return res
+            .status(400)
+            .json({ error: { message: "Price filters must be numbers." } });
+        }
+        if (minimum !== undefined) filter.price.$gte = minimum;
+        if (maximum !== undefined) filter.price.$lte = maximum;
+      }
 
-// list of properties
-router.get("/properties", async(req, res) => {
-  const { propertyId } = req.body;
-
-  // test it first
-  res.redirect(`/properties/:${propertyId}`);
-});
-
-// retrive a property
-router.get("/properties/:id", async(req, res) => {
-  const { id } = req.params;
-
-  // retrive id data...
-});
-
-// list a property
-router.post("/property", async(req, res)=> {
-  const {name, address, price, type } = req.body;
-
-  try {
-    if(!name || !address || !price || !type){
-    throw new Error("property missing!")
-  }
-
-  const demoOwner = "";
-
-  const listProperty = await property.create({
-    owner: demoOwner,
-    address: address,
-    propertyName: name,
-    propertyType: type,
-    price: price
+      const properties = await Property.find(filter).sort({ createdAt: -1 });
+      res.json({ properties });
+    } catch (error) {
+      next(error);
+    }
   });
 
-  if(!!listProperty){
-    res
-    .status(300)
-    .json({message: "property registered"})
-  }
-  } catch (error) {
-    throw error;
-  }
-});
+  router.get("/properties/:id", async (req, res, next) => {
+    try {
+      if (!Types.ObjectId.isValid(req.params.id)) {
+        return res
+          .status(400)
+          .json({ error: { message: "Invalid property id." } });
+      }
+      const property = await Property.findOne({
+        _id: req.params.id,
+        status: "active",
+      });
+      if (!property) {
+        return res
+          .status(404)
+          .json({ error: { message: "Property not found." } });
+      }
+      res.json({ property });
+    } catch (error) {
+      next(error);
+    }
+  });
 
-// update property details
-router.patch("/property/update")
+  router.use(
+    "/admin/properties",
+    createRequireAuth(jwtSecret),
+    requireRole("admin"),
+  );
 
-// dalete property
-router.delete("/delete");
+  router.get("/admin/properties", async (_req, res, next) => {
+    try {
+      const properties = await Property.find().sort({ createdAt: -1 });
+      res.json({ properties });
+    } catch (error) {
+      next(error);
+    }
+  });
 
-export default router;
+  router.post("/admin/properties", async (req, res, next) => {
+    try {
+      const property = await Property.create({
+        ...req.body,
+        createdBy: req.user._id,
+      });
+      res.status(201).json({ property });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get("/admin/properties/:id", async (req, res, next) => {
+    try {
+      if (!Types.ObjectId.isValid(req.params.id)) {
+        return res
+          .status(400)
+          .json({ error: { message: "Invalid property id." } });
+      }
+      const property = await Property.findById(req.params.id);
+      if (!property) {
+        return res
+          .status(404)
+          .json({ error: { message: "Property not found." } });
+      }
+      res.json({ property });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.patch("/admin/properties/:id", async (req, res, next) => {
+    try {
+      if (!Types.ObjectId.isValid(req.params.id)) {
+        return res
+          .status(400)
+          .json({ error: { message: "Invalid property id." } });
+      }
+      const updates = { ...req.body };
+      delete updates.createdBy;
+      delete updates._id;
+      const property = await Property.findByIdAndUpdate(
+        req.params.id,
+        updates,
+        {
+          new: true,
+          runValidators: true,
+        },
+      );
+      if (!property) {
+        return res
+          .status(404)
+          .json({ error: { message: "Property not found." } });
+      }
+      res.json({ property });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.delete("/admin/properties/:id", async (req, res, next) => {
+    try {
+      if (!Types.ObjectId.isValid(req.params.id)) {
+        return res
+          .status(400)
+          .json({ error: { message: "Invalid property id." } });
+      }
+      const property = await Property.findByIdAndDelete(req.params.id);
+      if (!property) {
+        return res
+          .status(404)
+          .json({ error: { message: "Property not found." } });
+      }
+      res.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  return router;
+}
