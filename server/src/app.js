@@ -1,15 +1,22 @@
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import express from "express";
 import mongoose from "mongoose";
 import morgan from "morgan";
+import { createAuthRouter } from "./routers/auth.route.js";
+import { createUserRouter } from "./routers/user.route.js";
+import { createPropertyRouter } from "./routers/property.route.js";
+import { createAdminRouter } from "./routers/admin.route.js";
 
-export function createApp({ clientOrigin, nodeEnv }) {
+export function createApp({ clientOrigin, nodeEnv, jwtSecret }) {
   const app = express();
 
   app.use(cors({ origin: clientOrigin, credentials: true }));
   app.use(morgan(nodeEnv === "production" ? "combined" : "dev"));
   app.use(express.json({ limit: "1mb" }));
+  app.use(cookieParser());
 
+  // health check
   app.get("/api/health", (_req, res) => {
     const isDatabaseConnected = mongoose.connection.readyState === 1;
     res.status(isDatabaseConnected ? 200 : 503).json({
@@ -18,10 +25,16 @@ export function createApp({ clientOrigin, nodeEnv }) {
     });
   });
 
+  app.use("/api", createAuthRouter({ jwtSecret, nodeEnv }));
+  app.use("/api/users", createUserRouter({ jwtSecret }));
+  app.use("/api", createPropertyRouter({ jwtSecret }));
+  app.use("/api/admin", createAdminRouter({ jwtSecret }));
+
   app.use((_req, res) => {
     res.status(404).json({ error: { message: "Not found." } });
   });
 
+  // error handeling
   app.use((error, _req, res, next) => {
     if (res.headersSent) {
       return next(error);
