@@ -1,40 +1,43 @@
-# Dependency Requirements: 
-- Node.js(^22.0.0);
-- Express(^4.18.2);
-- Mongoose(^7.3.4);
-- Cors(^2.8.5);
-- Dotenv(^16.3.1);
-- Morgan(^1.10.0); (optional)
-- Nodemon(^3.0.2); (optional)
-- Bcrypt(^5.1.0);
-- Passport(^0.6.0); (optinal)
+# Backend Technical Guide
 
-## Installation Instructions:
-1. Clone the repository to your local machine using `git clone <repository-url>`.
-2. Navigate to the project directory using `cd <project-directory>`.
-3. Install the required dependencies by running `npm install`.
+## Runtime and Dependencies
 
-# Building Process:
+- Node.js 22 or newer
+- pnpm
+- Express 5
+- Mongoose 9 with MongoDB
+- CORS, dotenv, and Morgan
 
-1. Set-up environment variables.
-2. Create and run the server.
-3. Connection set up to the MongoDB database.
-4. Schema design and model creation for the database.
-5. Morgan for logging HTTP requests. 
-6. Create Route endpoints and Path for the API.
-7. Authenticate users using Passport.js and Bcrypt for password hashing.
-8. Implement CORS to handle cross-origin requests.
+Authentication dependencies will be added with the authentication implementation. The application uses two roles: `user` and `admin`.
 
-## Authntication and Authorization:
+## Local Setup
 
-Role-based access control is implemented to ensure that only authorized users can access certain endpoints. Users are authenticated using Passport.js, and passwords are securely hashed using Bcrypt.
+1. From the `server` directory, install dependencies with `pnpm install`.
+2. Copy `.env.example` to `.env` and set `MONGODB_URI` to a reachable MongoDB instance.
+3. Run the development server with `pnpm dev`, or `pnpm start` for a non-watch start.
+4. Run tests with `pnpm test`.
+5. Check `GET http://localhost:3000/api/health`. It returns HTTP 200 when MongoDB is connected and HTTP 503 otherwise.
 
-- Users ---> 
-  - Can register and log in to the application.
-  - Can view their own profile and update their information.
-  - Can view available properties.
+## Environment Variables
 
-- Admins ---> 
-  - Can manage users (create, read, update, delete).
-  - Can manage properties (create, read, update, delete).
-  - Can view all user profiles and their activities.
+| Variable | Required | Default | Purpose |
+| --- | --- | --- | --- |
+| `MONGODB_URI` | Yes | — | MongoDB connection string |
+| `PORT` | No | `3000` | HTTP port, from 1 through 65535 |
+| `CLIENT_ORIGIN` | No | `http://localhost:5173` | Allowed frontend origin for credentialed CORS |
+| `NODE_ENV` | No | `development` | Runtime mode; production uses combined request logs and masked server errors |
+
+Keep real credentials in `.env`, which is ignored by Git. Do not commit secrets.
+
+## Server Foundation
+
+- The process validates configuration and connects to MongoDB before opening the HTTP listener.
+- `GET /api/health` reports service and database readiness.
+- CORS allows the configured frontend origin and credentials for the planned HttpOnly-cookie authentication.
+- Morgan logs HTTP requests. JSON request bodies are limited to 1 MB.
+- Unknown paths return JSON 404 responses; centralized error handling returns JSON errors and masks internal errors in production.
+- SIGINT/SIGTERM close the HTTP server and MongoDB connection gracefully.
+
+## Data Model and Planned API
+
+See [DESIGN.MD](./DESIGN.MD) for the MongoDB document model and target API contract. At the foundation stage, only the health endpoint is implemented; authentication, property routes, favorites, and image upload are subsequent implementation phases.
