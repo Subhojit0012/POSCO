@@ -67,6 +67,10 @@ const propertySchema = new Schema(
     images: {
       type: [imageSchema],
       default: [],
+      validate: {
+        validator: (images) => images.length <= 5,
+        message: "A property can have at most 5 images.",
+      },
     },
     contact: {
       type: contactSchema,

@@ -74,3 +74,28 @@ test("property schema rejects unsupported property types", async () => {
 
   await assert.rejects(property.validate(), { name: "ValidationError" });
 });
+
+test("property schema rejects more than five images", async () => {
+  const property = new Property({
+    createdBy: new Types.ObjectId(),
+    propertyName: "City apartment",
+    description: "A sample listing.",
+    price: 250000,
+    propertyType: "apartment",
+    address: {
+      city: "Pune",
+      state: "Maharashtra",
+      country: "India",
+    },
+    images: Array.from({ length: 6 }, (_, index) => ({
+      url: `https://example.com/${index}.jpg`,
+      publicId: `property-images/${index}`,
+    })),
+    contact: {
+      name: "Listing Contact",
+      email: "contact@example.com",
+    },
+  });
+
+  await assert.rejects(property.validate(), { name: "ValidationError" });
+});

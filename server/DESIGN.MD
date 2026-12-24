@@ -28,12 +28,15 @@ POST   /api/admin/properties           Create a property
 GET    /api/admin/properties/:id       Read a property
 PATCH  /api/admin/properties/:id       Update a property
 DELETE /api/admin/properties/:id       Delete a property
+POST   /api/admin/properties/images   Upload property images to Cloudinary
 GET    /api/admin/users                List accounts
 PATCH  /api/admin/users/:id            Change a user's role
 DELETE /api/admin/users/:id            Delete an account
 ```
 
 All property writes are admin-only. Public registration creates a `user`; an admin account is provisioned separately.
+
+`POST /api/admin/properties/images` accepts up to 5 multipart files named `images` (JPG/JPEG, PNG, or WebP; 10 MB maximum per file) and returns `{ images: [{ url, publicId }] }`. Property create/update requests store these image objects as JSON. On property updates, omit `images` to preserve the current list or provide the complete desired list to remove omitted Cloudinary assets.
 
 ## MongoDB Document Model
 
