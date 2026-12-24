@@ -104,6 +104,13 @@ test("requires authentication for protected routes", async (t) => {
   const logoutResponse = await fetch(`${baseUrl}/api/auth/logout`, {
     method: "POST",
   });
+  const imageUploadResponse = await fetch(
+    `${baseUrl}/api/admin/properties/images`,
+    {
+      method: "POST",
+      body: new FormData(),
+    },
+  );
 
   assert.equal(profileResponse.status, 401);
   assert.deepEqual(await profileResponse.json(), {
@@ -111,4 +118,8 @@ test("requires authentication for protected routes", async (t) => {
   });
   assert.equal(logoutResponse.status, 204);
   assert.match(logoutResponse.headers.get("set-cookie"), /access_token=/);
+  assert.equal(imageUploadResponse.status, 401);
+  assert.deepEqual(await imageUploadResponse.json(), {
+    error: { message: "Authentication required." },
+  });
 });

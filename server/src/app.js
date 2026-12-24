@@ -1,5 +1,6 @@
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import { v2 as cloudinary } from "cloudinary";
 import express from "express";
 import mongoose from "mongoose";
 import morgan from "morgan";
@@ -8,8 +9,22 @@ import { createUserRouter } from "./routers/user.route.js";
 import { createPropertyRouter } from "./routers/property.route.js";
 import { createAdminRouter } from "./routers/admin.route.js";
 
-export function createApp({ clientOrigin, nodeEnv, jwtSecret }) {
+export function createApp({
+  clientOrigin,
+  nodeEnv,
+  jwtSecret,
+  cloudinaryConfig,
+  cloudinaryClient = cloudinary,
+}) {
   const app = express();
+
+  if (cloudinaryConfig) {
+    cloudinaryClient.config({
+      cloud_name: cloudinaryConfig.cloudName,
+      api_key: cloudinaryConfig.apiKey,
+      api_secret: cloudinaryConfig.apiSecret,
+    });
+  }
 
   app.use(cors({ origin: clientOrigin, credentials: true }));
   app.use(morgan(nodeEnv === "production" ? "combined" : "dev"));
@@ -27,7 +42,10 @@ export function createApp({ clientOrigin, nodeEnv, jwtSecret }) {
 
   app.use("/api", createAuthRouter({ jwtSecret, nodeEnv }));
   app.use("/api/users", createUserRouter({ jwtSecret }));
-  app.use("/api", createPropertyRouter({ jwtSecret }));
+  app.use(
+    "/api",
+    createPropertyRouter({ jwtSecret, cloudinary: cloudinaryClient }),
+  );
   app.use("/api/admin", createAdminRouter({ jwtSecret }));
 
   app.use((_req, res) => {

@@ -12,6 +12,21 @@ export function loadConfig(env = process.env) {
     throw new Error("JWT_SECRET must be at least 32 characters.");
   }
 
+  const cloudinaryConfig = {
+    cloudName: env.CLOUDINARY_CLOUD_NAME?.trim(),
+    apiKey: env.CLOUDINARY_API_KEY?.trim(),
+    apiSecret: env.CLOUDINARY_API_SECRET?.trim(),
+  };
+  if (!cloudinaryConfig.cloudName) {
+    throw new Error("CLOUDINARY_CLOUD_NAME is required.");
+  }
+  if (!cloudinaryConfig.apiKey) {
+    throw new Error("CLOUDINARY_API_KEY is required.");
+  }
+  if (!cloudinaryConfig.apiSecret) {
+    throw new Error("CLOUDINARY_API_SECRET is required.");
+  }
+
   const port = Number(env.PORT ?? DEFAULT_PORT);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error("PORT must be an integer between 1 and 65535.");
@@ -41,6 +56,7 @@ export function loadConfig(env = process.env) {
     port,
     clientOrigin: clientOriginUrl.origin,
     jwtSecret,
+    cloudinaryConfig,
     nodeEnv: env.NODE_ENV ?? "development",
   };
 }
