@@ -3,6 +3,7 @@ import test from "node:test";
 import { Types } from "mongoose";
 import {
   hashPassword,
+  getAuthCookieOptions,
   signAccessToken,
   verifyPassword,
   verifyAccessToken,
@@ -40,4 +41,15 @@ test("rejects an access token signed with a different secret", () => {
         "other-secret-that-is-at-least-32-characters",
       ),
   );
+});
+
+test("configures auth cookies for local and cross-origin production frontends", () => {
+  const developmentCookie = getAuthCookieOptions("development");
+  const productionCookie = getAuthCookieOptions("production");
+
+  assert.equal(developmentCookie.secure, false);
+  assert.equal(developmentCookie.sameSite, "lax");
+  assert.equal(productionCookie.secure, true);
+  assert.equal(productionCookie.sameSite, "none");
+  assert.equal(productionCookie.httpOnly, true);
 });
