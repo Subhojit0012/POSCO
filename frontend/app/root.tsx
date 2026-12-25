@@ -8,6 +8,8 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import { AppHeader } from "./components/user/AppHeader";
+import { AuthProvider } from "./components/user/AuthContext";
 import "./app.css";
 
 export const links: Route.LinksFunction = () => [
@@ -42,7 +44,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
+  return (
+    <AuthProvider>
+      <AppHeader />
+      <Outlet />
+      <footer className="site-footer">
+        <div className="site-footer-inner">
+          <span className="footer-brand">haven<span className="brand-period">.</span></span>
+          <span>Find a place to belong.</span>
+          <span>Haven Real Estate</span>
+        </div>
+      </footer>
+    </AuthProvider>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {

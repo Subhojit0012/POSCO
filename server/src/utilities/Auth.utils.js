@@ -27,8 +27,8 @@ export function verifyAccessToken(token, jwtSecret) {
 export function getAuthCookieOptions(nodeEnv) {
   return {
     httpOnly: true,
-    secure: nodeEnv === "production" ? true : true,
-    sameSite: "lax",
+    secure: nodeEnv === "production",
+    sameSite: nodeEnv === "production" ? "none" : "lax",
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: "/",
   };
