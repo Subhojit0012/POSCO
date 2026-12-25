@@ -48,6 +48,28 @@ Admins can upload property images with `POST /api/admin/properties/images`, usin
 
 When updating a property, omit `images` to keep its current images. If `images` is supplied, send the complete desired image list; omitted prior images are deleted from Cloudinary. Deleting a property also deletes its Cloudinary images.
 
-## Data Model and Planned API
+## Data Model and Buyer API
 
-See [DESIGN.MD](./DESIGN.MD) for the MongoDB document model and target API contract. At the foundation stage, only the health endpoint is implemented; authentication, property routes, favorites, and image upload are subsequent implementation phases.
+See [DESIGN.MD](./DESIGN.MD) for the MongoDB document model and broader API design.
+
+The buyer frontend uses these implemented endpoints:
+
+| Method and path | Access | Purpose |
+| --- | --- | --- |
+| `POST /api/auth/register` | Public | Create a buyer account and set the auth cookie |
+| `POST /api/auth/login` | Public | Authenticate and set the auth cookie |
+| `POST /api/auth/logout` | Public | Clear the auth cookie |
+| `GET /api/auth/me` | Signed in | Get the current account, including saved property IDs |
+| `GET /api/properties` | Public | List active properties; accepts filters as URL query parameters |
+| `GET /api/properties/:id` | Public | Get an active property’s details |
+| `GET /api/users/me/favorites` | Signed in | List saved properties |
+| `PUT /api/users/me/favorites/:id` | Signed in | Save a property |
+| `DELETE /api/users/me/favorites/:id` | Signed in | Remove a saved property |
+
+`GET /api/properties` accepts `city`, `state`, `country`, `propertyType`, comma-separated `amenities`, `minPrice`, and `maxPrice`. Location values are matched case-insensitively as literal text, and price values must be numeric. Example:
+
+```text
+GET /api/properties?city=Seattle&state=Washington&minPrice=250000&maxPrice=900000
+```
+
+Auth and favorites requests use the `access_token` HttpOnly cookie. For local development it is `SameSite=Lax`; production sets `Secure` and `SameSite=None` so the separately deployed frontend can call the API. In production, configure `CLIENT_ORIGIN` to the exact frontend origin and serve both sites over HTTPS.

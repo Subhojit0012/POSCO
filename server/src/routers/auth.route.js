@@ -87,8 +87,8 @@ function publicUser(user) {
   router.post("/auth/logout", (_req, res) => {
   res.clearCookie(AUTH_COOKIE_NAME, {
     httpOnly: true,
-    sameSite: "lax",
     secure: nodeEnv === "production",
+    sameSite: nodeEnv === "production" ? "none" : "lax",
     path: "/",
   });
   res.status(204).end();

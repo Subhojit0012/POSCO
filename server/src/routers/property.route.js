@@ -15,6 +15,8 @@ import {
 } from "../middleware/Auth.middleware.js";
 
 const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+const escapeRegex = (value) =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const imageUpload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -46,12 +48,15 @@ export function createPropertyRouter({ jwtSecret, cloudinary }) {
         amenities,
         minPrice,
         maxPrice,
-      } = req.body;
+      } = req.query;
 
       if (propertyType) filter.propertyType = propertyType;
-      if (city) filter["address.city"] = new RegExp(String(city), "i");
-      if (state) filter["address.state"] = new RegExp(String(state), "i");
-      if (country) filter["address.country"] = new RegExp(String(country), "i");
+      if (city)
+        filter["address.city"] = new RegExp(escapeRegex(city), "i");
+      if (state)
+        filter["address.state"] = new RegExp(escapeRegex(state), "i");
+      if (country)
+        filter["address.country"] = new RegExp(escapeRegex(country), "i");
       if (amenities)
         filter.amenities = {
           $all: String(amenities)
