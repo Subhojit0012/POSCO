@@ -45,7 +45,7 @@ export class ApiError extends Error {
 }
 
 const apiOrigin = (
-  import.meta.env.VITE_API_URL || "http://localhost:3000/api"
+  import.meta.env.VITE_API_URL || "http://localhost:8000/api"
 ).replace(/\/+$/, "");
 
 async function request<T>(

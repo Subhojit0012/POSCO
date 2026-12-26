@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useAuth } from "./AuthContext";
 import { listProperties, type Property } from "./api";
@@ -45,11 +45,16 @@ export function PropertyBrowse() {
     };
   }, [queryString]);
 
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function search(formData: FormData) {
     const filters = new URLSearchParams();
-    if (city.trim()) filters.set("city", city.trim());
-    if (state.trim()) filters.set("state", state.trim());
+    const submittedCity = formData.get("city");
+    const submittedState = formData.get("state");
+    if (typeof submittedCity === "string" && submittedCity.trim()) {
+      filters.set("city", submittedCity.trim());
+    }
+    if (typeof submittedState === "string" && submittedState.trim()) {
+      filters.set("state", submittedState.trim());
+    }
     setSearchParams(filters);
   }
 
@@ -68,10 +73,11 @@ export function PropertyBrowse() {
           <p className="hero-copy">
             Thoughtfully chosen homes, in the places you want to be.
           </p>
-          <form className="search-panel" onSubmit={search}>
+          <form className="search-panel" action={search}>
             <label>
               <span>City</span>
               <input
+                name="city"
                 value={city}
                 onChange={(event) => setCity(event.target.value)}
                 placeholder="Where do you want to live?"
@@ -80,6 +86,7 @@ export function PropertyBrowse() {
             <label>
               <span>State</span>
               <input
+                name="state"
                 value={state}
                 onChange={(event) => setState(event.target.value)}
                 placeholder="Any state"
