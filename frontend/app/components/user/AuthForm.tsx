@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useActionState, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "./AuthContext";
 
@@ -10,8 +10,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
   const requestedReturn = searchParams.get("returnTo");
   const returnTo =
     requestedReturn?.startsWith("/") && !requestedReturn.startsWith("//")
@@ -22,27 +20,38 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     ? `${switchRoute}?returnTo=${encodeURIComponent(requestedReturn)}`
     : switchRoute;
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSubmitting(true);
-    setError(null);
+  async function submit(_previousError: string | null, formData: FormData) {
     try {
+      const submittedEmail = formData.get("email");
+      const submittedPassword = formData.get("password");
+      if (
+        typeof submittedEmail !== "string" ||
+        typeof submittedPassword !== "string"
+      ) {
+        return "Email and password are required.";
+      }
+
       if (isSignup) {
-        await register(name, email, password);
+        const submittedName = formData.get("name");
+        if (typeof submittedName !== "string" || !submittedName.trim()) {
+          return "Name is required.";
+        }
+        await register(submittedName, submittedEmail, submittedPassword);
       } else {
-        await login(email, password);
+        await login(submittedEmail, submittedPassword);
       }
       navigate(returnTo, { replace: true });
+      return null;
     } catch (requestError) {
-      setError(
+      return (
         requestError instanceof Error
           ? requestError.message
-          : "The request could not be completed.",
+          : "The request could not be completed."
       );
-    } finally {
-      setSubmitting(false);
     }
   }
+
+  const [error, formAction, submitting] = useActionState(submit, null);
 
   return (
     <main className="auth-page">
@@ -54,12 +63,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             ? "Save the homes you love and keep your search in one place."
             : "Sign in to see your saved homes and continue exploring."}
         </p>
-        <form className="auth-form" onSubmit={handleSubmit}>
+        <form className="auth-form" action={formAction}>
           {isSignup && (
             <label>
               Full name
               <input
                 autoComplete="name"
+                name="name"
                 required
                 value={name}
                 onChange={(event) => setName(event.target.value)}
@@ -72,6 +82,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <input
               autoComplete="email"
               type="email"
+              name="email"
               required
               value={email}
               onChange={(event) => setEmail(event.target.value)}
@@ -83,6 +94,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <input
               autoComplete={isSignup ? "new-password" : "current-password"}
               type="password"
+              name="password"
               minLength={isSignup ? 8 : undefined}
               required
               value={password}
@@ -91,7 +103,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             />
             {isSignup && <span className="field-hint">Use at least 8 characters.</span>}
           </label>
-          {error && <p className="form-error" role="alert">{error}</p>}
+          {error && !submitting && <p className="form-error" role="alert">{error}</p>}
           <button className="button auth-submit" type="submit" disabled={submitting}>
             {submitting ? "Please wait…" : isSignup ? "Create account" : "Log in"}
           </button>
