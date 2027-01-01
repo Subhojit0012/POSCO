@@ -24,6 +24,10 @@ export type Property = {
     email: string;
     phone?: string;
   };
+  status?: "active" | "inactive";
+  createdBy?: string;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type User = {
@@ -32,6 +36,14 @@ export type User = {
   email: string;
   role: "user" | "admin";
   favorites: string[];
+};
+
+export type AdminUser = {
+  _id: string;
+  name: string;
+  email: string;
+  role: "user" | "admin";
+  createdAt?: string;
 };
 
 export class ApiError extends Error {
@@ -120,5 +132,56 @@ export function updateFavorite(propertyId: string, favorite: boolean) {
   return request<{ favorites: Property[] }>(
     `/users/me/favorites/${propertyId}`,
     { method: favorite ? "PUT" : "DELETE" },
+  );
+}
+
+export function listAdminUsers() {
+  return request<{ users: AdminUser[] }>("/admin/users");
+}
+
+export function updateAdminUserRole(userId: string, role: "user" | "admin") {
+  return request<{ user: AdminUser }>(`/admin/users/${userId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ role }),
+  });
+}
+
+export function deleteAdminUser(userId: string) {
+  return request<void>(`/admin/users/${userId}`, { method: "DELETE" });
+}
+
+export function listAdminProperties() {
+  return request<{ properties: Property[] }>("/admin/properties");
+}
+
+export function createAdminProperty(property: Partial<Property>) {
+  return request<{ property: Property }>("/admin/properties", {
+    method: "POST",
+    body: JSON.stringify(property),
+  });
+}
+
+export function updateAdminProperty(
+  propertyId: string,
+  updates: Partial<Property>,
+) {
+  return request<{ property: Property }>(`/admin/properties/${propertyId}`, {
+    method: "PATCH",
+    body: JSON.stringify(updates),
+  });
+}
+
+export function deleteAdminProperty(propertyId: string) {
+  return request<void>(`/admin/properties/${propertyId}`, {
+    method: "DELETE",
+  });
+}
+
+export function uploadAdminPropertyImages(files: File[]) {
+  const formData = new FormData();
+  files.forEach((file) => formData.append("images", file));
+  return request<{ images: Property["images"] }>(
+    "/admin/properties/images",
+    { method: "POST", body: formData },
   );
 }

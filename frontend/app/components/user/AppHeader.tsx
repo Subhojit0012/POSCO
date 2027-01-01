@@ -30,6 +30,7 @@ export function AppHeader() {
           <NavLink to="/" end>Explore</NavLink>
           <NavLink to="/properties">Properties</NavLink>
           {user && <NavLink to="/favorites">Saved homes</NavLink>}
+          {user?.role === "admin" && <NavLink to="/admin">Admin</NavLink>}
         </nav>
         <div className="account-nav">
           {status === "loading" ? (
